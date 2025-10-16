@@ -1,0 +1,37 @@
+# Ignorar arquivos do Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+.coverage
+.pytest_cache/
+
+# Ignorar arquivos do Flask
+instance/
+.webassets-cache
+
+# Ignorar arquivos do ambiente virtual
+venv/
+env/
+ENV/
+
+# Ignorar arquivos do sistema
+.DS_Store
+Thumbs.db
+
+# Ignorar logs
+*.log
+logs/
+
+# Ignorar dados do Ollama (será gerenciado pelo Docker)
+.ollama/
+
+# Ignorar arquivos temporários
+*.tmp
+*.temp
+
+# Ignorar arquivos de configuração local
+.env
+.env.local

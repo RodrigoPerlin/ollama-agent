@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Corretor de Frases - Ollama</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: 500;
+        }
+
+        .status-online {
+            background-color: #d1fae5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+
+        .status-offline {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        .status-loading {
+            background-color: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fed7aa;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+
+        .dot-green { background-color: #10b981; }
+        .dot-red { background-color: #ef4444; }
+        .dot-yellow { background-color: #f59e0b; }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .input-label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #374151;
+            font-size: 1.1rem;
+        }
+
+        .input-textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 20px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            transition: all 0.3s ease;
+        }
+
+        .input-textarea:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .char-counter {
+            text-align: right;
+            margin-top: 8px;
+            font-size: 0.9rem;
+            color: #6b7280;
+        }
+
+        .char-counter.warning {
+            color: #f59e0b;
+        }
+
+        .char-counter.error {
+            color: #ef4444;
+        }
+
+        .button-container {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .correct-btn {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.3);
+        }
+
+        .correct-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(79, 70, 229, 0.4);
+        }
+
+        .correct-btn:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .result-section {
+            display: none;
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 25px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .result-section.show {
+            display: block;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .result-text {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #d1d5db;
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .result-original {
+            color: #6b7280;
+            border-left: 4px solid #f59e0b;
+        }
+
+        .result-corrected {
+            color: #059669;
+            border-left: 4px solid #10b981;
+            font-weight: 500;
+        }
+
+        .result-meta {
+            font-size: 0.9rem;
+            color: #6b7280;
+            text-align: center;
+            font-style: italic;
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #fca5a5;
+            margin-top: 20px;
+        }
+
+        .copy-btn {
+            background: #059669;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .copy-btn:hover {
+            background: #047857;
+        }
+
+        .copy-success {
+            color: #059669;
+            font-size: 0.9rem;
+            margin-left: 10px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .copy-success.show {
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Corretor de Frases</h1>
+            <p>Powered by Ollama & LLaMA 3.2</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Status do Sistema -->
+            <div id="systemStatus" class="status-indicator status-loading">
+                <div class="status-dot dot-yellow"></div>
+                <span>Verificando sistema...</span>
+            </div>
+
+            <!-- Entrada de Texto -->
+            <div class="input-section">
+                <label for="inputText" class="input-label">
+                    📝 Digite a frase que deseja corrigir:
+                </label>
+                <textarea 
+                    id="inputText" 
+                    class="input-textarea" 
+                    placeholder="Digite sua frase aqui... Ex: 'Eu foi na loja ontem e comprei alguns coisa.'"
+                    maxlength="1000"
+                ></textarea>
+                <div id="charCounter" class="char-counter">0/1000 caracteres</div>
+            </div>
+
+            <!-- Botão de Correção -->
+            <div class="button-container">
+                <button id="correctBtn" class="correct-btn" disabled>
+                    ✨ Corrigir Frase
+                </button>
+            </div>
+
+            <!-- Resultado -->
+            <div id="resultSection" class="result-section">
+                <div class="result-label">📄 Frase Original:</div>
+                <div id="originalText" class="result-text result-original"></div>
+
+                <div class="result-label">✅ Frase Corrigida:</div>
+                <div id="correctedText" class="result-text result-corrected">
+                    <button class="copy-btn" onclick="copyToClipboard('correctedText')">
+                        📋 Copiar
+                    </button>
+                    <span id="copySuccess" class="copy-success">Copiado!</span>
+                </div>
+
+                <div id="resultMeta" class="result-meta"></div>
+            </div>
+
+            <!-- Mensagem de Erro -->
+            <div id="errorMessage" class="error-message" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        // Elementos do DOM
+        const systemStatus = document.getElementById('systemStatus');
+        const inputText = document.getElementById('inputText');
+        const charCounter = document.getElementById('charCounter');
+        const correctBtn = document.getElementById('correctBtn');
+        const resultSection = document.getElementById('resultSection');
+        const originalText = document.getElementById('originalText');
+        const correctedText = document.getElementById('correctedText');
+        const resultMeta = document.getElementById('resultMeta');
+        const errorMessage = document.getElementById('errorMessage');
+        const copySuccess = document.getElementById('copySuccess');
+
+        // Estado da aplicação
+        let systemReady = false;
+
+        // Verificar status do sistema
+        async function checkSystemHealth() {
+            try {
+                const response = await fetch('/api/health');
+                const data = await response.json();
+                
+                if (data.ollama_status === 'online' && data.model_available) {
+                    systemStatus.className = 'status-indicator status-online';
+                    systemStatus.innerHTML = '<div class="status-dot dot-green"></div><span>✅ Sistema online e pronto!</span>';
+                    systemReady = true;
+                } else if (data.ollama_status === 'online' && !data.model_available) {
+                    systemStatus.className = 'status-indicator status-loading';
+                    systemStatus.innerHTML = '<div class="status-dot dot-yellow"></div><span>⏳ Carregando modelo LLaMA 3.2...</span>';
+                    // Tentar novamente em 10 segundos
+                    setTimeout(checkSystemHealth, 10000);
+                } else {
+                    systemStatus.className = 'status-indicator status-offline';
+                    systemStatus.innerHTML = '<div class="status-dot dot-red"></div><span>❌ Sistema indisponível</span>';
+                }
+                
+                updateButtonState();
+            } catch (error) {
+                systemStatus.className = 'status-indicator status-offline';
+                systemStatus.innerHTML = '<div class="status-dot dot-red"></div><span>❌ Erro de conexão</span>';
+                updateButtonState();
+            }
+        }
+
+        // Atualizar contador de caracteres
+        function updateCharCounter() {
+            const length = inputText.value.length;
+            charCounter.textContent = `${length}/1000 caracteres`;
+            
+            if (length > 800) {
+                charCounter.className = 'char-counter error';
+            } else if (length > 600) {
+                charCounter.className = 'char-counter warning';
+            } else {
+                charCounter.className = 'char-counter';
+            }
+            
+            updateButtonState();
+        }
+
+        // Atualizar estado do botão
+        function updateButtonState() {
+            const hasText = inputText.value.trim().length > 0;
+            const withinLimit = inputText.value.length <= 1000;
+            correctBtn.disabled = !systemReady || !hasText || !withinLimit;
+        }
+
+        // Corrigir frase
+        async function correctSentence() {
+            const sentence = inputText.value.trim();
+            
+            if (!sentence) {
+                showError('Por favor, digite uma frase para corrigir.');
+                return;
+            }
+
+            // Mostrar loading
+            correctBtn.disabled = true;
+            correctBtn.innerHTML = '<div class="loading"></div>Corrigindo...';
+            hideError();
+            resultSection.classList.remove('show');
+
+            try {
+                const response = await fetch('/api/correct', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ sentence: sentence })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Mostrar resultado
+                    originalText.textContent = data.original;
+                    
+                    // Limpar o conteúdo anterior e adicionar o texto corrigido
+                    const correctedDiv = document.getElementById('correctedText');
+                    correctedDiv.innerHTML = `
+                        <div style="margin-bottom: 10px;">${data.corrected}</div>
+                        <button class="copy-btn" onclick="copyToClipboard('${data.corrected}')">
+                            📋 Copiar
+                        </button>
+                        <span id="copySuccess" class="copy-success">Copiado!</span>
+                    `;
+                    
+                    resultMeta.textContent = `Corrigido usando ${data.model}`;
+                    resultSection.classList.add('show');
+                } else {
+                    showError(data.error || 'Erro ao corrigir a frase');
+                }
+            } catch (error) {
+                showError('Erro de conexão. Tente novamente.');
+            } finally {
+                // Restaurar botão
+                correctBtn.innerHTML = '✨ Corrigir Frase';
+                updateButtonState();
+            }
+        }
+
+        // Copiar para clipboard
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                const successMsg = document.getElementById('copySuccess');
+                successMsg.classList.add('show');
+                setTimeout(() => {
+                    successMsg.classList.remove('show');
+                }, 2000);
+            });
+        }
+
+        // Mostrar erro
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+        }
+
+        // Esconder erro
+        function hideError() {
+            errorMessage.style.display = 'none';
+        }
+
+        // Event listeners
+        inputText.addEventListener('input', updateCharCounter);
+        correctBtn.addEventListener('click', correctSentence);
+
+        // Permitir envio com Enter (Ctrl+Enter)
+        inputText.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'Enter' && !correctBtn.disabled) {
+                correctSentence();
+            }
+        });
+
+        // Inicialização
+        checkSystemHealth();
+        updateCharCounter();
+
+        // Verificar sistema a cada 30 segundos se estiver offline
+        setInterval(() => {
+            if (!systemReady) {
+                checkSystemHealth();
+            }
+        }, 30000);
+    </script>
+</body>
+</html>
